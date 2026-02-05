@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mackay Scavenger Hunt</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"
+    integrity="sha256-sA+RlI8nHSrCfq6Qj/h0e0FqYzE2JLX8mAt+vL5pAAk="
+    crossorigin=""
+  />
+  <style>
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    .clue-popup {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"
+    integrity="sha256-nmnF0Gp74nh5Lo1zNJ1z2a+fHg6Vz+QwRxCfYj9viLM="
+    crossorigin=""
+  ></script>
+  <script>
+    // Initialize the map centered on Mackay CBD
+    const map = L.map('map').setView([-21.1411, 149.1860], 15);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors',
+    }).addTo(map);
+
+    // Sample scavenger hunt points with clues and branching
+    const points = {
+      start: {
+        coords: [-21.1411, 149.1860],
+        clue: 'Welcome to Mackay CBD! Your first clue: Find the tallest building nearby.',
+        next: 'point2',
+      },
+      point2: {
+        coords: [-21.1425, 149.1875],
+        clue: 'Great! Now head to the park with the big fountain. What’s the color of the bench?',
+        choices: {
+          red: 'point3a',
+          blue: 'point3b',
+        },
+      },
+      point3a: {
+        coords: [-21.144, 149.185],
+        clue: 'You chose the red bench! Find the sculpture of the bird and take a selfie.',
+        next: 'end',
+      },
+      point3b: {
+        coords: [-21.1405, 149.184],
+        clue: 'You chose the blue bench! Head to the market and count the number of stalls.',
+        next: 'end',
+      },
+      end: {
+        coords: [-21.143, 149.183],
+        clue: 'Congratulations! You completed the scavenger hunt.',
+      },
+    };
+
+    let currentPointKey = 'start';
+
+    // Add markers to map
+    for (const [key, point] of Object.entries(points)) {
+      const marker = L.marker(point.coords).addTo(map);
+      marker.bindPopup(`<div class="clue-popup">${point.clue}</div><br>
+      <button onclick="nextStep('${key}')">Next</button>`);
+    }
+
+    // Logic to handle moving to next point
+    window.nextStep = function (key) {
+      const point = points[key];
+
+      // If choices exist, show prompt to pick
+      if (point.choices) {
+        let choiceMsg = 'Choose your path:\n';
+        for (const choice in point.choices) {
+          choiceMsg += `- ${choice}\n`;
+        }
+        const userChoice = prompt(choiceMsg);
+        const nextKey = point.choices[userChoice.toLowerCase()];
+        if (nextKey) {
+          currentPointKey = nextKey;
+          showClue(nextKey);
+        } else {
+          alert('Invalid choice, try again.');
+        }
+      } else if (point.next) {
+        currentPointKey = point.next;
+        showClue(point.next);
+      } else {
+        alert('End of scavenger hunt!');
+      }
+    };
+
+    // Show clue popup at point
+    function showClue(key) {
+      const point = points[key];
+      map.setView(point.coords, 16);
+      const popup = L.popup()
+        .setLatLng(point.coords)
+        .setContent(`<div class="clue-popup">${point.clue}</div>
+          ${point.choices ? `<br><button onclick="nextStep('${key}')">Choose</button>` : ''}
+          ${!point.choices && point.next ? `<br><button onclick="nextStep('${key}')">Next</button>` : ''}
+        `)
+        .openOn(map);
+    }
+
+    // Show start clue popup on load
+    showClue(currentPointKey);
+  </script>
+</body>
+</html>
